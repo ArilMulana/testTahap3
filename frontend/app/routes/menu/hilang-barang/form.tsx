@@ -1,0 +1,451 @@
+import { Alert, Box, Button, CloseButton, Dialog, Field, Flex, FormatNumber, HStack, Input, InputGroup, LocaleProvider, Portal, Spinner, Text, Textarea, VStack } from "@chakra-ui/react";
+import { AgGridReact } from "ag-grid-react";
+import { type RowSelectionOptions } from "ag-grid-community";
+import type { ColDef, GridReadyEvent } from "node_modules/ag-grid-community/dist/types/src/main-umd-noStyles";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { FiEdit2, FiPlus, FiTable, FiTrash } from "react-icons/fi";
+import { useLocation, useNavigate, useParams } from "react-router";
+import { defaultTheme } from "~/ag-grid/theme";
+import apiClient from "~/api/axios";
+import { PasswordInput } from "~/components/ui/password-input";
+import { toaster } from "~/components/ui/toaster";
+import { type DtHilangBarangModel, type TrHilangBarangModel } from "~/model/hilang-barang";
+import ProdukList from "../produk/list";
+import type ProdukModel from "~/model/produk";
+import GudangList from "../gudang/list";
+import type GudangModel from "~/model/gudang";
+
+type HilangBarangFormProps = {
+  data?: TrHilangBarangModel
+}
+
+export default function HilangBarangForm({ data }: HilangBarangFormProps) {
+  const { trxID } = useParams();
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isReady, setIsReady] = useState<boolean>(true);
+  const [mode, setMode] = useState<string>("create");
+  const [headerDialogOpen, setHeaderDialogOpen] = useState<boolean>(false);
+  const [produkDialogOpen, setProdukDialogOpen] = useState<boolean>(false);
+  const [selectedRows, setSelectedRows] = useState<DtHilangBarangModel[]>();
+  const [rowData, setRowData] = useState<DtHilangBarangModel[]>([]);
+  const defaultColDef = useMemo<ColDef>(() => {
+    return {
+      filter: false
+    }
+  }, []);
+  const [colDefs] = useState<ColDef<DtHilangBarangModel>[]>([
+    { headerName: "No. Produk", field: "dhil_prd_id", width: 150 },
+    { headerName: "Qty", field: "dhil_qty", width: 150, editable: true, cellStyle: { textAlign: "right", background: "#fef08a" } },
+    { headerName: "Biaya", field: "dhil_biaya", width: 200, editable: true, cellStyle: { textAlign: "right", background: "#fef08a" }, cellRenderer: (params: any) => {
+      return (
+        <LocaleProvider locale="de-DE">
+          <FormatNumber value={params.node.data.dhil_biaya}/>
+        </LocaleProvider>
+      )
+    } }
+  ]);
+  const rowSelection = useMemo<
+    RowSelectionOptions | "single" | "multiple"
+  >(() => {
+    return { mode: "multiRow" };
+  }, []);
+  const [tanggal, setTanggal] = useState<string>();
+  const [gudang, setGudang] = useState<string>();
+  const [catatan, setCatatan] = useState<string>();
+  const [totalBiaya, setTotalBiaya] = useState<number>(0);
+
+  const updateHeader = (data: any) => {
+    setTanggal(data.tanggal);
+    setGudang(data.gudang);
+    setCatatan(data.catatan);
+  };
+
+  const openProdukDialog = () => {
+    setProdukDialogOpen(true);
+  };
+
+  const onSelectionChanged = (event: any) => {
+    if (event.selectedNodes && event.selectedNodes.length > 0)
+    setSelectedRows(event.selectedNodes.map((node: any) => node.data))
+  };
+
+  const addDetail = (prd: ProdukModel) => {
+    const duplicateIdx = rowData.findIndex((row: DtHilangBarangModel) => row.dhil_prd_id == prd.prd_id);
+    if (duplicateIdx > -1) {
+      toaster.warning({
+        description: prd.prd_nama + " sudah ditambahkan"
+      });
+      return;
+    }
+
+    setRowData([...rowData, {
+      dhil_id: crypto.randomUUID(),
+      dhil_hil_id: "",
+      dhil_prd_id: prd.prd_id,
+      dhil_qty: 0,
+      dhil_biaya: prd.prd_hargadef
+    }]);
+
+    setProdukDialogOpen(false);
+  };
+
+  const removeDetail = () => {
+    if (!selectedRows || selectedRows.length == 0) {
+      toaster.warning({
+        description: "Tidak ada baris yang dipilih"
+      });
+      return;
+    }
+
+    const toRemoveDhilID = selectedRows.map((row: DtHilangBarangModel) => row.dhil_id);
+    setRowData(rowData.filter((row: DtHilangBarangModel) => !toRemoveDhilID.includes(row.dhil_id)));
+  };
+
+  const calcTotalBiaya = () => {
+    setTotalBiaya(
+      rowData.reduce((total: number, x: DtHilangBarangModel) => {
+        return total + (x.dhil_qty * x.dhil_biaya);
+      }, 0)
+    )
+  };
+
+  const submit = async () => {
+    setIsLoading(true);
+    try {
+      const response = await apiClient(true).post("/v1/hilang-barang", {
+        hil_tanggal: tanggal,
+        hil_gud_id: gudang,
+        hil_catatan: catatan,
+        details: rowData
+      });
+      const responseData = response.data;
+      if (!responseData.status) {
+        toaster.error({
+          description: responseData.message
+        });
+      } else {
+        toaster.success({ description: "Proses selesai" });
+        navigate("/menu/hilang-barang/" + responseData.data.hilang_barang.hil_id);
+      }
+    } catch (error: any) {
+      console.error(error);
+      if (error?.status >= 400 || error?.status < 500) {
+        toaster.error({
+          description: error?.response?.data?.message || "Internal server error"
+        });
+      } else {
+        toaster.error({
+          description: 'Internal server error'
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getData = async () => {
+    setIsReady(false);
+    try {
+      const response = await apiClient(true).get("/v1/hilang-barang/" + trxID);
+      const responseData = response.data;
+      if (!responseData.status) {
+        toaster.error({
+          description: responseData.message
+        });
+      } else {
+        setTanggal(responseData.data.hilang_barang.hil_tanggal);
+        setGudang(responseData.data.hilang_barang.hil_gud_id);
+        setCatatan(responseData.data.hilang_barang.hil_catatan);
+        setTotalBiaya(parseFloat(responseData.data.hilang_barang.hil_total_biaya));
+        setRowData(
+          responseData.data.hilang_barang.details.map((row: any) => {
+            return {
+              dhil_id: row.dhil_id,
+              dhil_hil_id: row.dhil_hil_id,
+              dhil_prd_id: row.dhil_prd_id,
+              dhil_qty: parseFloat(row.dhil_qty),
+              dhil_biaya: parseFloat(row.dhil_biaya),
+            }
+          })
+        );
+      }
+    } catch (error: any) {
+      console.error(error);
+      if (error?.status >= 400 || error?.status < 500) {
+        toaster.error({
+          description: error?.response?.data?.message || "Internal server error"
+        });
+      } else {
+        toaster.error({
+          description: 'Internal server error'
+        });
+      }
+    } finally {
+      setIsReady(true);
+    }
+  };
+
+  useEffect(() => {
+    calcTotalBiaya();
+  }, [rowData]);
+
+  useEffect(() => {
+    if (trxID) {
+      getData();
+    }
+  }, []);
+
+  useEffect(() => {
+    setMode(trxID ? "edit" : "create");
+  }, [trxID]);
+
+  if (!isReady) {
+    return (
+      <Flex align="center" justify="center" minH="100vh">
+        <Spinner size="xl" />
+      </Flex>
+    );
+  }
+
+  return (
+    <HStack bg="white" width="full" align="start" gap={0}>
+      <VStack align="start" flex="1" padding={4} borderWidth={1} height="calc(100vh - 100px)">
+        <HStack width="full" justify="space-between" borderBottomWidth={1} paddingY={2}>
+          <Text fontWeight="bold">Header</Text>
+          {mode == "create" ? (
+            <Button size="xs" bg="cyan.600" onClick={() => setHeaderDialogOpen(true)}>
+              <FiEdit2/>
+            </Button>
+          ) : ""}
+        </HStack>
+        <Box>
+          <Text fontSize="sm" color="gray.500">Tanggal</Text>
+          <Text>{tanggal ? tanggal : "-"}</Text>
+        </Box>
+        <Box>
+          <Text fontSize="sm" color="gray.500">Gudang</Text>
+          <Text>{gudang ? gudang : "-"}</Text>
+        </Box>
+        <Box>
+          <Text fontSize="sm" color="gray.500">Catatan</Text>
+          <Text>{catatan ? catatan : "-"}</Text>
+        </Box>
+        <Box>
+          <Text fontSize="sm" color="gray.500">Total Biaya</Text>
+          <Text color="green.400">
+            <LocaleProvider locale="de-DE">
+              <FormatNumber value={totalBiaya}/>
+            </LocaleProvider>
+          </Text>
+        </Box>
+      </VStack>
+      <VStack flex="3" borderWidth={1} height="calc(100vh - 100px)" padding={4} align="start">
+        <HStack width="full" justify="space-between" borderBottomWidth={1} paddingY={3}>
+          <Text fontWeight="bold">Detail</Text>
+        </HStack>
+        {mode == "create" ? (
+          <HStack>
+            <Button size="xs" bg="cyan.600" onClick={openProdukDialog}>
+              <FiPlus></FiPlus>
+            </Button>
+            <Button size="xs" bg="red.600" onClick={removeDetail}>
+              <FiTrash></FiTrash>
+            </Button>
+          </HStack>
+        ) : ""}
+        <Box width="full" height="calc(100vh - 250px)">
+          <AgGridReact
+            theme={defaultTheme}
+            rowData={rowData}
+            defaultColDef={defaultColDef}
+            columnDefs={colDefs}
+            rowSelection={rowSelection}
+            onSelectionChanged={onSelectionChanged}
+            onCellValueChanged={calcTotalBiaya}
+          ></AgGridReact>
+        </Box>
+        {mode == "create" ? (
+          <HStack justify="end" width="full">
+            <Button bg="cyan.600" size="sm" loading={isLoading} onClick={submit}>Simpan</Button>
+          </HStack>
+        ) : ""}
+      </VStack>
+
+      {/* Dialog Header */}
+      <FormHeader open={headerDialogOpen} setOpen={setHeaderDialogOpen} data={{ tanggal, gudang, catatan }} onSubmitted={updateHeader} />
+
+      {/* Dialog List Produk */}
+      <Dialog.Root key="dialog-produk" size="xl" open={produkDialogOpen}>
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content>
+              <Dialog.Header>
+                <Dialog.Title>Produk</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body paddingBottom={16}>
+                <ProdukList onRowDoubleClicked={addDetail}/>
+              </Dialog.Body>
+              <Dialog.Footer>
+                <Dialog.ActionTrigger asChild>
+                  <Button variant="outline" size="sm" onClick={() => setProdukDialogOpen(false)}>Batal</Button>
+                </Dialog.ActionTrigger>
+              </Dialog.Footer>
+              <Dialog.CloseTrigger asChild>
+                <CloseButton size="sm" onClick={() => setProdukDialogOpen(false)} />
+              </Dialog.CloseTrigger>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
+    </HStack>
+  );
+}
+
+type FormHeaderProps = {
+  open: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+  onSubmitted?: (data: any) => void;
+  data: any
+};
+
+function FormHeader({ open, setOpen, onSubmitted, data }: FormHeaderProps) {
+  const [error, setError] = useState<string>();
+  const [tanggal, setTanggal] = useState<string>("");
+  const [gudang, setGudang] = useState<string>("");
+  const [catatan, setCatatan] = useState<string>("");
+  const [gudangDialogOpen, setGudangDialogOpen] = useState<boolean>(false);
+
+  const gudangPicked = (data: GudangModel) => {
+    setGudang(data.gud_id);
+    setGudangDialogOpen(false);
+  };
+
+  const submit = () => {
+    if (!tanggal) {
+      setError("Silakan pilih tanggal");
+      return
+    }
+    if (!gudang) {
+      setError("Silakan pilih gudang");
+      return
+    }
+    if (onSubmitted) onSubmitted({
+      tanggal: tanggal,
+      gudang: gudang,
+      catatan: catatan,
+    });
+    setOpen(false);
+  };
+
+  const gudangPicker = () => {
+    return (
+      <>
+        <Button variant="ghost" size="sm" me={-2} onClick={() => setGudangDialogOpen(true)}>
+          Pilih
+        </Button>
+        <Dialog.Root key="dialog-gudang" size="xl" open={gudangDialogOpen}>
+          <Portal>
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+              <Dialog.Content>
+                <Dialog.Header>
+                  <Dialog.Title>Gudang</Dialog.Title>
+                </Dialog.Header>
+                <Dialog.Body paddingBottom={16}>
+                  <GudangList onRowDoubleClicked={gudangPicked}/>
+                </Dialog.Body>
+                <Dialog.Footer>
+                  <Dialog.ActionTrigger asChild>
+                    <Button variant="outline" size="sm">Batal</Button>
+                  </Dialog.ActionTrigger>
+                </Dialog.Footer>
+                <Dialog.CloseTrigger asChild>
+                  <CloseButton size="sm"/>
+                </Dialog.CloseTrigger>
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
+      </>
+    )
+  }
+
+  const alertError = () => {
+    if (!error) return "";
+    return (
+      <Alert.Root status="error">
+        <Alert.Indicator />
+        <Alert.Title>{error}</Alert.Title>
+      </Alert.Root>
+    )
+  }
+
+  useEffect(() => {
+    if (!open) {
+      setTanggal("");
+      setGudang("");
+      setCatatan("");
+    } else {
+      if (data.tanggal) {
+        setTanggal(data.tanggal);
+      }
+      if (data.gudang) {
+        setGudang(data.gudang);
+      }
+      if (data.catatan) {
+        setCatatan(data.catatan);
+      }
+    }
+  }, [open]);
+
+  return (
+    <Dialog.Root key="dialog-header" size="md" open={open}>
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content>
+            <Dialog.Header>
+              <Dialog.Title>Header</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body paddingBottom={16}>
+              <VStack>
+                {alertError()}
+                <Field.Root required>
+                  <Field.Label>
+                    Tanggal <Field.RequiredIndicator />
+                  </Field.Label>
+                  <Input type="date" placeholder="Enter Name" value={tanggal} onChange={(e) => setTanggal(e.target.value)}/>
+                </Field.Root>
+                <Field.Root required>
+                  <Field.Label>
+                    Gudang <Field.RequiredIndicator />
+                  </Field.Label>
+                  <InputGroup endElement={gudangPicker()}>
+                    <Input value={gudang} readOnly/>
+                  </InputGroup>
+                </Field.Root>
+                <Field.Root>
+                  <Field.Label>
+                    Catatan
+                  </Field.Label>
+                  <Textarea placeholder="Enter Name" value={catatan} onChange={(e) => setCatatan(e.target.value)}/>
+                </Field.Root>
+              </VStack>
+            </Dialog.Body>
+            <Dialog.Footer>
+              <Dialog.ActionTrigger asChild>
+                <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Batal</Button>
+              </Dialog.ActionTrigger>
+              <Button bg="cyan.600" size="sm" onClick={submit}>OK</Button>
+            </Dialog.Footer>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" onClick={() => setOpen(false)} />
+            </Dialog.CloseTrigger>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  )
+};
