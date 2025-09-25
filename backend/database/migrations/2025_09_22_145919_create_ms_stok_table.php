@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('ms_stok', function (Blueprint $table) {
-            $table->char('stk_gud_id');
-            $table->char('stk_prd_id');
+            $table->char('stk_gud_id', 3);
+            $table->char('stk_prd_id', 9);
             $table->double('stk_qty')->default(0);
             $table->primary(['stk_gud_id', 'stk_prd_id']);
         });
