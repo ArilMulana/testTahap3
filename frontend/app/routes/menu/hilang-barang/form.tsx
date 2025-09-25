@@ -1,13 +1,12 @@
-import { Alert, Box, Button, CloseButton, Dialog, Field, Flex, FormatNumber, HStack, Input, InputGroup, LocaleProvider, Portal, Spinner, Text, Textarea, VStack } from "@chakra-ui/react";
+import { Alert, Box, Button, CloseButton, Dialog, Field, Flex, FormatNumber, Heading, HStack, Input, InputGroup, LocaleProvider, Portal, Spinner, Stat, Text, Textarea, VStack } from "@chakra-ui/react";
 import { AgGridReact } from "ag-grid-react";
 import { type RowSelectionOptions } from "ag-grid-community";
-import type { ColDef, GridReadyEvent } from "node_modules/ag-grid-community/dist/types/src/main-umd-noStyles";
+import type { ColDef } from "node_modules/ag-grid-community/dist/types/src/main-umd-noStyles";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { FiEdit2, FiPlus, FiTable, FiTrash } from "react-icons/fi";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { FiEdit2, FiPlus, FiTrash } from "react-icons/fi";
+import { useNavigate, useParams } from "react-router";
 import { defaultTheme } from "~/ag-grid/theme";
 import apiClient from "~/api/axios";
-import { PasswordInput } from "~/components/ui/password-input";
 import { toaster } from "~/components/ui/toaster";
 import { type DtHilangBarangModel, type TrHilangBarangModel } from "~/model/hilang-barang";
 import ProdukList from "../produk/list";
@@ -34,22 +33,13 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
       filter: false
     }
   }, []);
-  const [colDefs] = useState<ColDef<DtHilangBarangModel>[]>([
-    { headerName: "No. Produk", field: "dhil_prd_id", width: 150 },
-    { headerName: "Qty", field: "dhil_qty", width: 150, editable: true, cellStyle: { textAlign: "right", background: "#fef08a" } },
-    { headerName: "Biaya", field: "dhil_biaya", width: 200, editable: true, cellStyle: { textAlign: "right", background: "#fef08a" }, cellRenderer: (params: any) => {
-      return (
-        <LocaleProvider locale="de-DE">
-          <FormatNumber value={params.node.data.dhil_biaya}/>
-        </LocaleProvider>
-      )
-    } }
-  ]);
+  const [colDefs, setColDefs] = useState<ColDef<DtHilangBarangModel>[]>();
   const rowSelection = useMemo<
-    RowSelectionOptions | "single" | "multiple"
+    RowSelectionOptions | "single" | "multiple" | undefined
   >(() => {
+    if (mode == "edit") return undefined;
     return { mode: "multiRow" };
-  }, []);
+  }, [mode]);
   const [tanggal, setTanggal] = useState<string>();
   const [gudang, setGudang] = useState<string>();
   const [catatan, setCatatan] = useState<string>();
@@ -84,7 +74,7 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
       dhil_hil_id: "",
       dhil_prd_id: prd.prd_id,
       dhil_qty: 0,
-      dhil_biaya: prd.prd_hargadef
+      dhil_biaya: 0
     }]);
 
     setProdukDialogOpen(false);
@@ -200,6 +190,27 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
     setMode(trxID ? "edit" : "create");
   }, [trxID]);
 
+  useEffect(() => {
+    setColDefs([
+      { headerName: "No. Produk", field: "dhil_prd_id", width: 150 },
+      { headerName: "Qty", field: "dhil_qty", width: 150, editable: mode == "create", cellStyle: { textAlign: "right", background: mode == "create" ? "#fef08a" : "" } },
+      { headerName: "Biaya", field: "dhil_biaya", width: 200, editable: mode == "create", cellStyle: { textAlign: "right", background: mode == "create" ? "#fef08a" : "" }, cellRenderer: (params: any) => {
+        return (
+          <LocaleProvider locale="de-DE">
+            <FormatNumber value={params.node.data.dhil_biaya}/>
+          </LocaleProvider>
+        )
+      } },
+      { headerName: "Total", field: "dhil_biaya", width: 200, cellStyle: { textAlign: "right" }, cellRenderer: (params: any) => {
+        return (
+          <LocaleProvider locale="de-DE">
+            <FormatNumber value={params.node.data.dhil_qty * params.node.data.dhil_biaya}/>
+          </LocaleProvider>
+        )
+      } }
+    ])
+  }, [mode]);
+
   if (!isReady) {
     return (
       <Flex align="center" justify="center" minH="100vh">
@@ -209,97 +220,107 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
   }
 
   return (
-    <HStack bg="white" width="full" align="start" gap={0}>
-      <VStack align="start" flex="1" padding={4} borderWidth={1} height="calc(100vh - 100px)">
-        <HStack width="full" justify="space-between" borderBottomWidth={1} paddingY={2}>
-          <Text fontWeight="bold">Header</Text>
+    <VStack>
+      <HStack justify="space-between" align="center" width="full" bg="white" padding={3} borderRadius={0} marginBottom={2} borderWidth={1}>
+        <VStack align="start" width="full">
+          <Heading>Hilang Barang</Heading>
+          <Button size="sm" bg="cyan.600" onClick={() => navigate("/menu/hilang-barang")}>List</Button>
+        </VStack>
+        <Box width={150} bg="green.500" padding={2} borderRadius={4}>
+          <Stat.Root>
+            <Stat.Label color="white">Total</Stat.Label>
+            <Stat.ValueText color="white">
+              <LocaleProvider locale="de-DE">
+                <FormatNumber value={totalBiaya}/>
+              </LocaleProvider>
+            </Stat.ValueText>
+          </Stat.Root>
+        </Box>
+      </HStack>
+      <HStack bg="white" width="full" align="start" gap={0}>
+        <VStack align="start" flex="1" padding={4} borderWidth={1} height="calc(100vh - 200px)">
+          <HStack width="full" justify="space-between" borderBottomWidth={1} paddingY={2}>
+            <Text fontWeight="bold">Header</Text>
+            {mode == "create" ? (
+              <Button size="xs" bg="cyan.600" onClick={() => setHeaderDialogOpen(true)}>
+                <FiEdit2/>
+              </Button>
+            ) : ""}
+          </HStack>
+          <Box>
+            <Text fontSize="sm" color="gray.500">Tanggal</Text>
+            <Text>{tanggal ? tanggal : "-"}</Text>
+          </Box>
+          <Box>
+            <Text fontSize="sm" color="gray.500">Gudang</Text>
+            <Text>{gudang ? gudang : "-"}</Text>
+          </Box>
+          <Box>
+            <Text fontSize="sm" color="gray.500">Catatan</Text>
+            <Text>{catatan ? catatan : "-"}</Text>
+          </Box>
+        </VStack>
+        <VStack flex="3" borderWidth={1} height="calc(100vh - 200px)" padding={4} align="start">
+          <HStack width="full" justify="space-between" borderBottomWidth={1} paddingY={3}>
+            <Text fontWeight="bold">Detail</Text>
+          </HStack>
           {mode == "create" ? (
-            <Button size="xs" bg="cyan.600" onClick={() => setHeaderDialogOpen(true)}>
-              <FiEdit2/>
-            </Button>
+            <HStack>
+              <Button size="xs" bg="cyan.600" onClick={openProdukDialog}>
+                <FiPlus></FiPlus>
+              </Button>
+              <Button size="xs" bg="red.600" onClick={removeDetail}>
+                <FiTrash></FiTrash>
+              </Button>
+            </HStack>
           ) : ""}
-        </HStack>
-        <Box>
-          <Text fontSize="sm" color="gray.500">Tanggal</Text>
-          <Text>{tanggal ? tanggal : "-"}</Text>
-        </Box>
-        <Box>
-          <Text fontSize="sm" color="gray.500">Gudang</Text>
-          <Text>{gudang ? gudang : "-"}</Text>
-        </Box>
-        <Box>
-          <Text fontSize="sm" color="gray.500">Catatan</Text>
-          <Text>{catatan ? catatan : "-"}</Text>
-        </Box>
-        <Box>
-          <Text fontSize="sm" color="gray.500">Total Biaya</Text>
-          <Text color="green.400">
-            <LocaleProvider locale="de-DE">
-              <FormatNumber value={totalBiaya}/>
-            </LocaleProvider>
-          </Text>
-        </Box>
-      </VStack>
-      <VStack flex="3" borderWidth={1} height="calc(100vh - 100px)" padding={4} align="start">
-        <HStack width="full" justify="space-between" borderBottomWidth={1} paddingY={3}>
-          <Text fontWeight="bold">Detail</Text>
-        </HStack>
-        {mode == "create" ? (
-          <HStack>
-            <Button size="xs" bg="cyan.600" onClick={openProdukDialog}>
-              <FiPlus></FiPlus>
-            </Button>
-            <Button size="xs" bg="red.600" onClick={removeDetail}>
-              <FiTrash></FiTrash>
-            </Button>
-          </HStack>
-        ) : ""}
-        <Box width="full" height="calc(100vh - 250px)">
-          <AgGridReact
-            theme={defaultTheme}
-            rowData={rowData}
-            defaultColDef={defaultColDef}
-            columnDefs={colDefs}
-            rowSelection={rowSelection}
-            onSelectionChanged={onSelectionChanged}
-            onCellValueChanged={calcTotalBiaya}
-          ></AgGridReact>
-        </Box>
-        {mode == "create" ? (
-          <HStack justify="end" width="full">
-            <Button bg="cyan.600" size="sm" loading={isLoading} onClick={submit}>Simpan</Button>
-          </HStack>
-        ) : ""}
-      </VStack>
+          <Box width="full" height="calc(100vh - 250px)">
+            <AgGridReact
+              theme={defaultTheme}
+              rowData={rowData}
+              defaultColDef={defaultColDef}
+              columnDefs={colDefs}
+              rowSelection={rowSelection}
+              onSelectionChanged={onSelectionChanged}
+              onCellValueChanged={calcTotalBiaya}
+            ></AgGridReact>
+          </Box>
+          {mode == "create" ? (
+            <HStack justify="end" width="full">
+              <Button bg="cyan.600" size="sm" loading={isLoading} onClick={submit}>Simpan</Button>
+            </HStack>
+          ) : ""}
+        </VStack>
 
-      {/* Dialog Header */}
-      <FormHeader open={headerDialogOpen} setOpen={setHeaderDialogOpen} data={{ tanggal, gudang, catatan }} onSubmitted={updateHeader} />
+        {/* Dialog Header */}
+        <FormHeader open={headerDialogOpen} setOpen={setHeaderDialogOpen} data={{ tanggal, gudang, catatan }} onSubmitted={updateHeader} />
 
-      {/* Dialog List Produk */}
-      <Dialog.Root key="dialog-produk" size="xl" open={produkDialogOpen}>
-        <Portal>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content>
-              <Dialog.Header>
-                <Dialog.Title>Produk</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body paddingBottom={16}>
-                <ProdukList onRowDoubleClicked={addDetail}/>
-              </Dialog.Body>
-              <Dialog.Footer>
-                <Dialog.ActionTrigger asChild>
-                  <Button variant="outline" size="sm" onClick={() => setProdukDialogOpen(false)}>Batal</Button>
-                </Dialog.ActionTrigger>
-              </Dialog.Footer>
-              <Dialog.CloseTrigger asChild>
-                <CloseButton size="sm" onClick={() => setProdukDialogOpen(false)} />
-              </Dialog.CloseTrigger>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Portal>
-      </Dialog.Root>
-    </HStack>
+        {/* Dialog List Produk */}
+        <Dialog.Root key="dialog-produk" size="xl" open={produkDialogOpen}>
+          <Portal>
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+              <Dialog.Content>
+                <Dialog.Header>
+                  <Dialog.Title>Produk</Dialog.Title>
+                </Dialog.Header>
+                <Dialog.Body paddingBottom={16}>
+                  <ProdukList onRowDoubleClicked={addDetail}/>
+                </Dialog.Body>
+                <Dialog.Footer>
+                  <Dialog.ActionTrigger asChild>
+                    <Button variant="outline" size="sm" onClick={() => setProdukDialogOpen(false)}>Batal</Button>
+                  </Dialog.ActionTrigger>
+                </Dialog.Footer>
+                <Dialog.CloseTrigger asChild>
+                  <CloseButton size="sm" onClick={() => setProdukDialogOpen(false)} />
+                </Dialog.CloseTrigger>
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
+      </HStack>
+    </VStack>
   );
 }
 
@@ -358,11 +379,11 @@ function FormHeader({ open, setOpen, onSubmitted, data }: FormHeaderProps) {
                 </Dialog.Body>
                 <Dialog.Footer>
                   <Dialog.ActionTrigger asChild>
-                    <Button variant="outline" size="sm">Batal</Button>
+                    <Button variant="outline" size="sm" onClick={() => setGudangDialogOpen(false)}>Batal</Button>
                   </Dialog.ActionTrigger>
                 </Dialog.Footer>
                 <Dialog.CloseTrigger asChild>
-                  <CloseButton size="sm"/>
+                  <CloseButton size="sm" onClick={() => setGudangDialogOpen(false)}/>
                 </Dialog.CloseTrigger>
               </Dialog.Content>
             </Dialog.Positioner>

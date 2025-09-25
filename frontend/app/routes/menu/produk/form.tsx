@@ -15,6 +15,7 @@ export default function ProdukForm({ mode, data, onSubmitted }: ProdukFormProps)
   const [name, setName] = useState<string>("");
   const [defPrice, setDefPrice] = useState<number>(0);
   const [minPrice, setMinPrice] = useState<number>(0);
+  const [minOrder, setMinOrder] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>();
 
@@ -28,8 +29,12 @@ export default function ProdukForm({ mode, data, onSubmitted }: ProdukFormProps)
       setError("Silakan isi harga default");
       return
     }
-    if (!minPrice) {
+    if (!minPrice && minPrice !== 0) {
       setError("Silakan isi harga minimum");
+      return
+    }
+    if (!minOrder && minOrder !== 0) {
+      setError("Silakan isi minimum order");
       return
     }
     try {
@@ -37,7 +42,8 @@ export default function ProdukForm({ mode, data, onSubmitted }: ProdukFormProps)
       const response = await apiClient(true).post("/v1/produk", {
         prd_nama: name,
         prd_hargadef: defPrice,
-        prd_hargamin: minPrice
+        prd_hargamin: minPrice,
+        prd_min_pesanan: minOrder
       });
       const responseData = response.data;
       if (!responseData.status) {
@@ -78,6 +84,9 @@ export default function ProdukForm({ mode, data, onSubmitted }: ProdukFormProps)
     if (data?.prd_hargamin) {
       setMinPrice(data?.prd_hargamin);
     }
+    if (data?.prd_min_pesanan) {
+      setMinOrder(data?.prd_min_pesanan);
+    }
   }, []);
 
   return (
@@ -104,6 +113,14 @@ export default function ProdukForm({ mode, data, onSubmitted }: ProdukFormProps)
           </Field.Label>
           <NumberInput.Root width="full" value={minPrice ? minPrice.toString() : "0"} defaultValue="0">
             <NumberInput.Input placeholder="Enter Price" onChange={(e) => setMinPrice(parseFloat(e.target.value))}/>
+          </NumberInput.Root>
+        </Field.Root>
+        <Field.Root required>
+          <Field.Label>
+            Minimum Pesanan <Field.RequiredIndicator />
+          </Field.Label>
+          <NumberInput.Root width="full" value={minOrder ? minOrder.toString() : "0"} defaultValue="0">
+            <NumberInput.Input placeholder="Enter Qty" onChange={(e) => setMinOrder(parseFloat(e.target.value))}/>
           </NumberInput.Root>
         </Field.Root>
         <HStack justify="end" width="full" paddingY={2}>

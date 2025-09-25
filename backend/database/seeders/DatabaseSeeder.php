@@ -46,33 +46,38 @@ class DatabaseSeeder extends Seeder
                 [
                     'prd_id' => 'P00000001',
                     'prd_nama' => 'Tas Sekolah Anak',
-                    'prd_hargadef' => '100000',
-                    'prd_hargamin' => '80000'
+                    'prd_hargadef' => 100000,
+                    'prd_hargamin' => 80000,
+                    'prd_min_pesanan' => random_int(0, 10),
                 ],
                 [
                     'prd_id' => 'P00000002',
                     'prd_nama' => 'Sepatu Nika',
-                    'prd_hargadef' => '800000',
-                    'prd_hargamin' => '600000'
+                    'prd_hargadef' => 800000,
+                    'prd_hargamin' => 600000,
+                    'prd_min_pesanan' => random_int(0, 10),
                 ],
                 [
                     'prd_id' => 'P00000003',
                     'prd_nama' => 'Topi Bilincaga',
-                    'prd_hargadef' => '1200000',
-                    'prd_hargamin' => '900000'
+                    'prd_hargadef' => 1200000,
+                    'prd_hargamin' => 900000,
+                    'prd_min_pesanan' => random_int(0, 10),
                 ],
                 [
                     'prd_id' => 'P00000004',
                     'prd_nama' => 'Kursi Akei',
-                    'prd_hargadef' => '800000',
-                    'prd_hargamin' => '700000',
+                    'prd_hargadef' => 800000,
+                    'prd_hargamin' => 700000,
+                    'prd_min_pesanan' => random_int(0, 10),
                     'prd_aktif' => 'N'
                 ],
                 [
                     'prd_id' => 'P00000005',
                     'prd_nama' => 'Meja Akei',
-                    'prd_hargadef' => '900000',
-                    'prd_hargamin' => '800000',
+                    'prd_hargadef' => 900000,
+                    'prd_hargamin' => 800000,
+                    'prd_min_pesanan' => random_int(0, 10),
                     'prd_aktif' => 'N'
                 ]
             ] as $produk
@@ -85,11 +90,23 @@ class DatabaseSeeder extends Seeder
                 ]);
         }
 
-        MsCustomer::create([
-            'cus_id' => 'C0001',
-            'cus_nama' => 'Walk-In Customer',
-            'cus_kota' => 'Jakarta'
-        ]);
+        foreach (
+        [
+            [
+                'cus_id' => 'C0001',
+                'cus_nama' => 'Walk-In Customer',
+                'cus_kota' => 'Jakarta',
+                'cus_is_member' => 'N'
+            ], 
+            [
+                'cus_id' => 'C0001',
+                'cus_nama' => 'Customer Member #1',
+                'cus_kota' => 'Jakarta',
+                'cus_is_member' => 'Y'
+            ]
+        ] as $customer) {
+            MsCustomer::create($customer);
+        }
 
         foreach (
             [

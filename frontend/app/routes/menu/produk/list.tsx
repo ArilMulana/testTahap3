@@ -76,6 +76,7 @@ const ProdukList = forwardRef<ProdukListRef, ProdukListProps>(({ onRowDoubleClic
             prd_aktif: row.prd_aktif,
             prd_hargadef: parseFloat(row.prd_hargadef),
             prd_hargamin: parseFloat(row.prd_hargamin),
+            prd_min_pesanan: parseFloat(row.prd_min_pesanan),
           }
         }));
         setTotal(responseData.data.products.total);

@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Field, HStack, Input, VStack } from "@chakra-ui/react";
+import { Alert, Box, Button, Checkbox, Field, HStack, Input, VStack } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import apiClient from "~/api/axios";
 import { PasswordInput } from "~/components/ui/password-input";
@@ -14,6 +14,7 @@ type CustomerFormProps = {
 export default function CustomerForm({ mode, data, onSubmitted }: CustomerFormProps) {
   const [name, setName] = useState<string>("");
   const [city, setCity] = useState<string>("");
+  const [member, setMember] = useState<string>("N");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>();
 
@@ -28,6 +29,7 @@ export default function CustomerForm({ mode, data, onSubmitted }: CustomerFormPr
       const response = await apiClient(true).post("/v1/customer", {
         cus_nama: name,
         cus_kota: city,
+        cus_is_member: member
       });
       const responseData = response.data;
       if (!responseData.status) {
@@ -65,12 +67,15 @@ export default function CustomerForm({ mode, data, onSubmitted }: CustomerFormPr
     if (data?.cus_kota) {
       setCity(data?.cus_kota);
     }
+    if (data?.cus_is_member) {
+      setMember(data?.cus_is_member);
+    }
   }, []);
 
   return (
     <Box>
       {alertError()}
-      <VStack>
+      <VStack justify="start" align="start">
         <Field.Root required>
           <Field.Label>
             Nama Customer <Field.RequiredIndicator />
@@ -83,6 +88,11 @@ export default function CustomerForm({ mode, data, onSubmitted }: CustomerFormPr
           </Field.Label>
           <Input placeholder="Enter City" value={city} onChange={(e) => setCity(e.target.value)}/>
         </Field.Root>
+        <Checkbox.Root marginY={2} onCheckedChange={(event: any) => setMember(event.checked ? "Y" : "N")} checked={member == "Y"}>
+          <Checkbox.HiddenInput />
+          <Checkbox.Control />
+          <Checkbox.Label>Member</Checkbox.Label>
+        </Checkbox.Root>
         <HStack justify="end" width="full" paddingY={2}>
           <Button bg="cyan.600" size="sm" onClick={submit} loading={isLoading} disabled={mode != "create"}>
             {mode == "create" ? "Simpan" : "Edit"}

@@ -4,4 +4,5 @@ export default interface ProdukModel {
   prd_aktif: string;
   prd_hargadef: number;
   prd_hargamin: number;
+  prd_min_pesanan: number;
 };

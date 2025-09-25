@@ -38,6 +38,10 @@ class CreateRequest extends FormRequest
             'prd_hargamin' => [
                 'required',
                 'min:0'
+            ],
+            'prd_min_pesanan' => [
+                'required',
+                'min:0'
             ]
         ];
     }
@@ -57,6 +61,8 @@ class CreateRequest extends FormRequest
             'prd_hargadef.min' => 'Harga default tidak boleh minus',
             'prd_hargamin.required' => 'Silakan isi harga minimum',
             'prd_hargamin.min' => 'Harga minimum tidak boleh minus',
+            'prd_min_pesanan.required' => 'Silakan isi minimum pesanan',
+            'prd_min_pesanan.min' => 'Minimum pesanan tidak boleh minus',
         ];
     }
 

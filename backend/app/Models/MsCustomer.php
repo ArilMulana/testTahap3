@@ -20,5 +20,6 @@ class MsCustomer extends Model
         'cus_nama',
         'cus_kota',
         'cus_aktif',
+        'cus_is_member'
     ];
 }

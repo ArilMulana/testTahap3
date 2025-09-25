@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\Rule;
 
 class CreateRequest extends FormRequest
 {
@@ -34,6 +35,10 @@ class CreateRequest extends FormRequest
             'cus_kota' => [
                 'nullable',
                 'max:100'
+            ],
+            'cus_is_member' => [
+                'required',
+                Rule::in(['Y', 'N'])
             ]
         ];
     }
@@ -50,6 +55,8 @@ class CreateRequest extends FormRequest
             'cus_nama.unique' => 'Nama customer sudah terdaftar',
             'cus_nama.max' => 'Nama customer tidak boleh lebih dari 100 karakter',
             'cus_kota.max' => 'Nama kota tidak boleh lebih dari 100 karakter',
+            'cus_is_member.required' => 'Silakan pilih tipe member',
+            'cus_is_member.in' => 'Tipe member tidak valid',
         ];
     }
 

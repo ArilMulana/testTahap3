@@ -20,6 +20,7 @@ class MsProduk extends Model
         'prd_nama',
         'prd_aktif',
         'prd_hargadef',
-        'prd_hargamin'
+        'prd_hargamin',
+        'prd_min_pesanan'
     ];
 }
