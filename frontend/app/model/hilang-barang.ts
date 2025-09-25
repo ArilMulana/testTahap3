@@ -12,6 +12,7 @@ export interface DtHilangBarangModel {
   dhil_id: string;
   dhil_hil_id: string;
   dhil_prd_id: string;
+  dhil_prd_nama: string;
   dhil_qty: number;
   dhil_biaya: number;
 };

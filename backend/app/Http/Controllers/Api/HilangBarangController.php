@@ -114,7 +114,11 @@ class HilangBarangController extends Controller
     public function show(string $id)
     {
         try {
-            $tr = TrHilangBarang::with(['details'])->find($id);
+            $tr = TrHilangBarang::with([
+                'details' => function($query) {
+                    $query->select(['dt_hilang_barang.*', 'ms_produk.prd_nama AS dhil_prd_nama'])->leftJoin('ms_produk', 'ms_produk.prd_id', 'dt_hilang_barang.dhil_prd_id');
+                }
+            ])->find($id);
             if (empty($tr)) {
                 return Http::jsonError('Transaksi tidak ditemukan', NULL, JsonResponse::HTTP_NOT_FOUND);
             }

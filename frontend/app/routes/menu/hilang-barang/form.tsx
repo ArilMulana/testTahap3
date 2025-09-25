@@ -72,6 +72,7 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
       dhil_id: crypto.randomUUID(),
       dhil_hil_id: "",
       dhil_prd_id: prd.prd_id,
+      dhil_prd_nama: prd.prd_nama,
       dhil_qty: 0,
       dhil_biaya: 0
     }]);
@@ -157,6 +158,7 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
               dhil_id: row.dhil_id,
               dhil_hil_id: row.dhil_hil_id,
               dhil_prd_id: row.dhil_prd_id,
+              dhil_prd_nama: row.dhil_prd_nama,
               dhil_qty: parseFloat(row.dhil_qty),
               dhil_biaya: parseFloat(row.dhil_biaya),
             }
@@ -200,15 +202,16 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
   useEffect(() => {
     setColDefs([
       { headerName: "No. Produk", field: "dhil_prd_id", width: 150 },
-      { headerName: "Qty", field: "dhil_qty", width: 150, editable: mode == "create", cellStyle: { textAlign: "right", background: mode == "create" ? "#fef08a" : "" } },
-      { headerName: "Biaya", field: "dhil_biaya", width: 200, editable: mode == "create", cellStyle: { textAlign: "right", background: mode == "create" ? "#fef08a" : "" }, cellRenderer: (params: any) => {
+      { headerName: "Nama Produk", field: "dhil_prd_nama", width: 250 },
+      { headerName: "Qty", field: "dhil_qty", width: 100, editable: mode == "create", cellStyle: { textAlign: "right", background: mode == "create" ? "#fef08a" : "" } },
+      { headerName: "Biaya", field: "dhil_biaya", width: 120, editable: mode == "create", cellStyle: { textAlign: "right", background: mode == "create" ? "#fef08a" : "" }, cellRenderer: (params: any) => {
         return (
           <LocaleProvider locale="de-DE">
             <FormatNumber value={params.node.data.dhil_biaya}/>
           </LocaleProvider>
         )
       } },
-      { headerName: "Total", field: "dhil_biaya", width: 200, cellStyle: { textAlign: "right" }, cellRenderer: (params: any) => {
+      { headerName: "Total", field: "dhil_biaya", width: 120, cellStyle: { textAlign: "right" }, cellRenderer: (params: any) => {
         return (
           <LocaleProvider locale="de-DE">
             <FormatNumber value={params.node.data.dhil_qty * params.node.data.dhil_biaya}/>
@@ -235,7 +238,7 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
         </VStack>
         <Box width={150} bg="green.500" padding={2} borderRadius={4}>
           <Stat.Root>
-            <Stat.Label color="white">Total</Stat.Label>
+            <Stat.Label color="white">Total Biaya</Stat.Label>
             <Stat.ValueText color="white">
               <LocaleProvider locale="de-DE">
                 <FormatNumber value={totalBiaya}/>
