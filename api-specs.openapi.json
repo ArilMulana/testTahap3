@@ -1188,16 +1188,20 @@
                     "type": "string"
                   },
                   "prd_hargadef": {
-                    "type": "string"
+                    "type": "number"
                   },
                   "prd_hargamin": {
-                    "type": "string"
+                    "type": "number"
+                  },
+                  "prd_min_pesanan": {
+                    "type": "number"
                   }
                 },
                 "required": [
                   "prd_nama",
                   "prd_hargadef",
-                  "prd_hargamin"
+                  "prd_hargamin",
+                  "prd_min_pesanan"
                 ]
               }
             }
@@ -1450,7 +1454,7 @@
             "in": "query",
             "description": "",
             "required": false,
-            "example": "Produk ABC",
+            "example": "Product ABC",
             "schema": {
               "type": "string"
             }
@@ -1670,11 +1674,15 @@
                   },
                   "cus_kota": {
                     "type": "string"
+                  },
+                  "cus_is_member": {
+                    "type": "string"
                   }
                 },
                 "required": [
                   "cus_nama",
-                  "cus_kota"
+                  "cus_kota",
+                  "cus_is_member"
                 ]
               }
             }
@@ -2931,11 +2939,6 @@
       }
     }
   },
-  "servers": [
-    {
-      "url": "http://localhost:8000",
-      "description": "Develop Env"
-    }
-  ],
+  "servers": [],
   "security": []
 }
