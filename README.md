@@ -19,7 +19,7 @@ Test project Fullstack Web Developer.
 3. Sesuaikan variable:
     - `DB_CONNECTION=mysql` // biarkan mysql
     - `DB_HOST=mysql` // isi dengan 'mysql' untuk refer ke container mysql
-    - `DB_PORT=3310` // isi dengan '3310' untuk refer ke container mysql
+    - `DB_PORT=3306` // isi dengan '3306' untuk refer ke container mysql
     - `DB_DATABASE=` // sesuaikan dengan settingan di `docker-compose.yml`
     - `DB_USERNAME=` // sesuaikan dengan settingan di `docker-compose.yml`
     - `DB_PASSWORD=` // sesuaikan dengan settingan di `docker-compose.yml`
