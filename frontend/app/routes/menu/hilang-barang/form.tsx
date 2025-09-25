@@ -1,8 +1,8 @@
-import { Alert, Box, Button, CloseButton, Dialog, Field, Flex, FormatNumber, Heading, HStack, Input, InputGroup, LocaleProvider, Portal, Spinner, Stat, Text, Textarea, VStack } from "@chakra-ui/react";
+import { Box, Button, CloseButton, Dialog, Flex, FormatNumber, Heading, HStack, LocaleProvider, Portal, Spinner, Stat, Text, VStack } from "@chakra-ui/react";
 import { AgGridReact } from "ag-grid-react";
 import { type RowSelectionOptions } from "ag-grid-community";
 import type { ColDef } from "node_modules/ag-grid-community/dist/types/src/main-umd-noStyles";
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FiEdit2, FiPlus, FiTrash } from "react-icons/fi";
 import { useNavigate, useParams } from "react-router";
 import { defaultTheme } from "~/ag-grid/theme";
@@ -11,8 +11,7 @@ import { toaster } from "~/components/ui/toaster";
 import { type DtHilangBarangModel, type TrHilangBarangModel } from "~/model/hilang-barang";
 import ProdukList from "../produk/list";
 import type ProdukModel from "~/model/produk";
-import GudangList from "../gudang/list";
-import type GudangModel from "~/model/gudang";
+import PopupFormHeader, { type PopupFormHeaderRef } from "./popup-form-header";
 
 type HilangBarangFormProps = {
   data?: TrHilangBarangModel
@@ -21,10 +20,10 @@ type HilangBarangFormProps = {
 export default function HilangBarangForm({ data }: HilangBarangFormProps) {
   const { trxID } = useParams();
   const navigate = useNavigate();
+  const popupFormHeaderRef = useRef<PopupFormHeaderRef>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isReady, setIsReady] = useState<boolean>(true);
   const [mode, setMode] = useState<string>("create");
-  const [headerDialogOpen, setHeaderDialogOpen] = useState<boolean>(false);
   const [produkDialogOpen, setProdukDialogOpen] = useState<boolean>(false);
   const [selectedRows, setSelectedRows] = useState<DtHilangBarangModel[]>();
   const [rowData, setRowData] = useState<DtHilangBarangModel[]>([]);
@@ -242,7 +241,7 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
           <HStack width="full" justify="space-between" borderBottomWidth={1} paddingY={2}>
             <Text fontWeight="bold">Header</Text>
             {mode == "create" ? (
-              <Button size="xs" bg="cyan.600" onClick={() => setHeaderDialogOpen(true)}>
+              <Button size="xs" bg="cyan.600" onClick={() => popupFormHeaderRef?.current?.open()}>
                 <FiEdit2/>
               </Button>
             ) : ""}
@@ -293,7 +292,7 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
         </VStack>
 
         {/* Dialog Header */}
-        <FormHeader open={headerDialogOpen} setOpen={setHeaderDialogOpen} data={{ tanggal, gudang, catatan }} onSubmitted={updateHeader} />
+        <PopupFormHeader ref={popupFormHeaderRef} data={{ tanggal, gudang, catatan }} onSubmitted={updateHeader} />
 
         {/* Dialog List Produk */}
         <Dialog.Root key="dialog-produk" size="xl" open={produkDialogOpen}>
@@ -322,151 +321,4 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
       </HStack>
     </VStack>
   );
-}
-
-type FormHeaderProps = {
-  open: boolean;
-  setOpen: Dispatch<SetStateAction<boolean>>;
-  onSubmitted?: (data: any) => void;
-  data: any
-};
-
-function FormHeader({ open, setOpen, onSubmitted, data }: FormHeaderProps) {
-  const [error, setError] = useState<string>();
-  const [tanggal, setTanggal] = useState<string>("");
-  const [gudang, setGudang] = useState<string>("");
-  const [catatan, setCatatan] = useState<string>("");
-  const [gudangDialogOpen, setGudangDialogOpen] = useState<boolean>(false);
-
-  const gudangPicked = (data: GudangModel) => {
-    setGudang(data.gud_id);
-    setGudangDialogOpen(false);
-  };
-
-  const submit = () => {
-    if (!tanggal) {
-      setError("Silakan pilih tanggal");
-      return
-    }
-    if (!gudang) {
-      setError("Silakan pilih gudang");
-      return
-    }
-    if (onSubmitted) onSubmitted({
-      tanggal: tanggal,
-      gudang: gudang,
-      catatan: catatan,
-    });
-    setOpen(false);
-  };
-
-  const gudangPicker = () => {
-    return (
-      <>
-        <Button variant="ghost" size="sm" me={-2} onClick={() => setGudangDialogOpen(true)}>
-          Pilih
-        </Button>
-        <Dialog.Root key="dialog-gudang" size="xl" open={gudangDialogOpen}>
-          <Portal>
-            <Dialog.Backdrop />
-            <Dialog.Positioner>
-              <Dialog.Content>
-                <Dialog.Header>
-                  <Dialog.Title>Gudang</Dialog.Title>
-                </Dialog.Header>
-                <Dialog.Body paddingBottom={16}>
-                  <GudangList onRowDoubleClicked={gudangPicked}/>
-                </Dialog.Body>
-                <Dialog.Footer>
-                  <Dialog.ActionTrigger asChild>
-                    <Button variant="outline" size="sm" onClick={() => setGudangDialogOpen(false)}>Batal</Button>
-                  </Dialog.ActionTrigger>
-                </Dialog.Footer>
-                <Dialog.CloseTrigger asChild>
-                  <CloseButton size="sm" onClick={() => setGudangDialogOpen(false)}/>
-                </Dialog.CloseTrigger>
-              </Dialog.Content>
-            </Dialog.Positioner>
-          </Portal>
-        </Dialog.Root>
-      </>
-    )
-  }
-
-  const alertError = () => {
-    if (!error) return "";
-    return (
-      <Alert.Root status="error">
-        <Alert.Indicator />
-        <Alert.Title>{error}</Alert.Title>
-      </Alert.Root>
-    )
-  }
-
-  useEffect(() => {
-    if (!open) {
-      setTanggal("");
-      setGudang("");
-      setCatatan("");
-    } else {
-      if (data.tanggal) {
-        setTanggal(data.tanggal);
-      }
-      if (data.gudang) {
-        setGudang(data.gudang);
-      }
-      if (data.catatan) {
-        setCatatan(data.catatan);
-      }
-    }
-  }, [open]);
-
-  return (
-    <Dialog.Root key="dialog-header" size="md" open={open}>
-      <Portal>
-        <Dialog.Backdrop />
-        <Dialog.Positioner>
-          <Dialog.Content>
-            <Dialog.Header>
-              <Dialog.Title>Header</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body paddingBottom={16}>
-              <VStack>
-                {alertError()}
-                <Field.Root required>
-                  <Field.Label>
-                    Tanggal <Field.RequiredIndicator />
-                  </Field.Label>
-                  <Input type="date" placeholder="Enter Name" value={tanggal} onChange={(e) => setTanggal(e.target.value)}/>
-                </Field.Root>
-                <Field.Root required>
-                  <Field.Label>
-                    Gudang <Field.RequiredIndicator />
-                  </Field.Label>
-                  <InputGroup endElement={gudangPicker()}>
-                    <Input value={gudang} readOnly/>
-                  </InputGroup>
-                </Field.Root>
-                <Field.Root>
-                  <Field.Label>
-                    Catatan
-                  </Field.Label>
-                  <Textarea placeholder="Enter Name" value={catatan} onChange={(e) => setCatatan(e.target.value)}/>
-                </Field.Root>
-              </VStack>
-            </Dialog.Body>
-            <Dialog.Footer>
-              <Dialog.ActionTrigger asChild>
-                <Button variant="outline" size="sm" onClick={() => setOpen(false)}>Batal</Button>
-              </Dialog.ActionTrigger>
-              <Button bg="cyan.600" size="sm" onClick={submit}>OK</Button>
-            </Dialog.Footer>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton size="sm" onClick={() => setOpen(false)} />
-            </Dialog.CloseTrigger>
-          </Dialog.Content>
-        </Dialog.Positioner>
-      </Portal>
-    </Dialog.Root>
-  )
 };

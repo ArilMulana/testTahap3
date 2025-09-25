@@ -5,6 +5,10 @@ import { useRef, useState } from "react";
 import type GudangModel from "~/model/gudang";
 import { FiPlus } from "react-icons/fi";
 
+export interface GudangListProps {
+  onRowDoubleClicked: (row: GudangModel) => void
+}
+
 export default function Gudang() {
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [formOpen, setFormOpen] = useState<boolean>(false);
