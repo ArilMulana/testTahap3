@@ -56,8 +56,10 @@ export default function ProdukForm({ mode, data, onSubmitted }: ProdukFormProps)
       console.error(error);
       if (error?.status >= 400 || error?.status < 500) {
         setError(error?.response?.data?.message || "Internal server error");
-      } else {
+      } else if (error?.status >= 500) {
         setError('Internal server error');
+      } else {
+        setError('Unknown error');
       }
     } finally {
       setIsLoading(false);

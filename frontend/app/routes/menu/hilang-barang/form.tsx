@@ -123,9 +123,13 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
         toaster.error({
           description: error?.response?.data?.message || "Internal server error"
         });
-      } else {
+      } else if (error?.status >= 500) {
         toaster.error({
           description: 'Internal server error'
+        });
+      } else {
+        toaster.error({
+          description: 'Unknown error'
         });
       }
     } finally {
@@ -165,9 +169,13 @@ export default function HilangBarangForm({ data }: HilangBarangFormProps) {
         toaster.error({
           description: error?.response?.data?.message || "Internal server error"
         });
-      } else {
+      } else if (error?.status >= 500) {
         toaster.error({
           description: 'Internal server error'
+        });
+      } else {
+        toaster.error({
+          description: 'Unknown error'
         });
       }
     } finally {

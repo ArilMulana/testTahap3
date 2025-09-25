@@ -40,8 +40,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error(error);
         if (error?.status >= 400 || error?.status < 500) {
           reject(new Error(error?.response?.data?.message || "Internal server error"));
-        } else {
+        } else if (error?.status >= 500) {
           reject(new Error('Internal server error'));
+        } else {
+          reject(new Error('Unknown error'));
         }
       }
     });
