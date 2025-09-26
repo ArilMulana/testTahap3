@@ -23,6 +23,7 @@ const menuItems = [
   { icon: FiBook, name: "Customer", path: "/menu/customer" },
   { icon: FiUsers, name: "User", path: "/menu/user" },
   { icon: FiCodepen, name: "Hilang Barang", path: "/menu/hilang-barang" },
+  { icon: FiBook, name: "Transaksi Penjualan", path: "/menu/transaksi-penjualan" },
 ];
 
 export function meta({}: Route.MetaArgs) {

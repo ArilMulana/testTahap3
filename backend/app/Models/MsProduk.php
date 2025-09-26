@@ -23,4 +23,17 @@ class MsProduk extends Model
         'prd_hargamin',
         'prd_min_pesanan'
     ];
+
+    public function stok()
+    {
+        return $this->hasMany(MsStok::class, 'stk_prd_id', 'prd_id');
+    }
+
+    /**
+     * Relasi ke detail pesanan jual
+     */
+    public function detailPesananJual()
+    {
+        return $this->hasMany(DtPesananJual::class, 'dpjl_prd_id', 'prd_id');
+    }
 }

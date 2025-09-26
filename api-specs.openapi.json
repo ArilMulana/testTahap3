@@ -23,6 +23,9 @@
     },
     {
       "name": "Hilang Barang"
+    },
+    {
+      "name":"Transaksi Penjualan"
     }
   ],
   "paths": {

@@ -19,5 +19,52 @@ export default [
         "id": "hilang-barang-form-detail"
       }),
     ]),
+    //  ...prefix("transaksi-penjualan", [
+    //   index("routes/menu/transaksi-penjualan/index.tsx"), // GET /api/v1/transaksi-penjualan
+    //   route("create", "routes/menu/transaksi-penjualan/form.tsx", {
+    //     id: "transaksi-penjualan-form-create",
+    //   }), // POST /api/v1/transaksi-penjualan
+    //   route(":pjlID", "routes/menu/transaksi-penjualan/detail.tsx", {
+    //     id: "transaksi-penjualan-detail",
+    //   }), // GET /api/v1/transaksi-penjualan/:id
+    //   ...prefix(":pjlID/details", [
+    //     index("routes/menu/transaksi-penjualan/details/index.tsx"), // GET /api/v1/transaksi-penjualan/:id/details
+    //     route("add", "routes/menu/transaksi-penjualan/details/form.tsx", {
+    //       id: "transaksi-penjualan-detail-add",
+    //     }), // POST /api/v1/transaksi-penjualan/:id/details
+    //   ]),
+    // ]),
+
+    ...prefix("transaksi-penjualan", [
+  index("routes/menu/transaksi-penjualan/index.tsx", {
+    id: "transaksi-penjualan-index",
+  }), // GET /api/v1/transaksi-penjualan
+
+  route("create", "routes/menu/transaksi-penjualan/form.tsx", {
+    id: "transaksi-penjualan-create",
+  }), // POST /api/v1/transaksi-penjualan
+
+  route(":pjlID", "routes/menu/transaksi-penjualan/detail.tsx", {
+    id: "transaksi-penjualan-detail",
+  }), // GET /api/v1/transaksi-penjualan/:pjlID
+
+  route(":pjlID/edit", "routes/menu/transaksi-penjualan/form.tsx", {
+    id: "transaksi-penjualan-edit",
+  }), // PUT /api/v1/transaksi-penjualan/:pjlID
+
+  ...prefix(":pjlID/details", [
+    index("routes/menu/transaksi-penjualan/details/index.tsx", {
+      id: "transaksi-penjualan-details-index",
+    }), // GET /api/v1/transaksi-penjualan/:pjlID/details
+
+    route("add", "routes/menu/transaksi-penjualan/details/form.tsx", {
+      id: "transaksi-penjualan-details-add",
+    }), // POST /api/v1/transaksi-penjualan/:pjlID/details
+
+    route(":dpjlID/delete", "routes/menu/transaksi-penjualan/details/delete.tsx", {
+      id: "transaksi-penjualan-details-delete",
+    }), // DELETE /api/v1/transaksi-penjualan/:pjlID/details/:dpjlID
+  ]),
+]),
   ])
 ] satisfies RouteConfig;

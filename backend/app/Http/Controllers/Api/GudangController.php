@@ -58,6 +58,12 @@ class GudangController extends Controller
     /**
      * Display the specified resource.
      */
+      public function activeGudangs()
+    {
+        $gudangs = MsGudang::where('gud_aktif', 'Y')->get();
+        return Http::jsonSuccess('List gudang aktif', ['gudangs' => $gudangs]);
+    }
+    
     public function show(string $id)
     {
         abort(JsonResponse::HTTP_NOT_FOUND);

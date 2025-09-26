@@ -64,6 +64,11 @@ class CustomerController extends Controller
         }
     }
 
+        public function activeCustomers()
+    {
+        $customers = MsCustomer::where('cus_aktif', 'Y')->get();
+        return Http::jsonSuccess('List customer aktif', ['customers' => $customers]);
+    }
     /**
      * Display the specified resource.
      */
